@@ -665,7 +665,7 @@ function sheetTDay(){var p=active(),k=S.sheet.k,ds=p?planDays(p):[],x=null,ix=0,
   if(x.ex.length)h+='<div class="card" style="gap:0">'+x.ex.map(function(y){var l=lastOf(y.n,y.g!==undefined?y.g:gDef(y.n)),kd=kindOf(y.id);return '<div class="tdx"><b>'+esc(y.n)+'</b><span class="sub num">'+(kd?'':(y.sets||3)+' Sätze')+(l&&!kd?' · zuletzt '+setTx(l.as,[l.w,l.r]):'')+'</span></div>'}).join("")+'</div>';
   else h+='<span class="sub">Noch keine Übungen für diesen Tag</span>';
   if(S.w)h+='<span class="sub">Es läuft gerade ein Training.</span>';
-  else h+='<button class="cta'+(dn?" line":"")+'" data-act="tdprep" data-k="'+esc(k)+'">'+(dn?"Nochmal trainieren":"Training vorbereiten")+'</button>';
+  else h+='<button class="cta'+(dn?" line":"")+'" data-act="tdprep" data-k="'+esc(k)+'">'+(dn?"Nochmal trainieren":startLab())+'</button>';
   return h+'<button class="cta line" data-act="tdex" data-k="'+esc(k)+'">Übungen bearbeiten</button>';}
 function tageCard(p){if(!p.days.length)return '<div class="card"><b>Noch keine Trainingstage</b><button class="cta line" data-act="editplan" data-id="'+p.id+'">Plan bearbeiten</button></div>';
   var R=tRound(p),z=p.cmode!=="training",all=R.n>=p.days.length;
@@ -828,7 +828,7 @@ function scrHeute(){
     else if(S.prep&&S.prepDay===dkey(new Date()))h+=plannedCard();
     else if(isT(p))h+=tageCard(p);
     else if(S.done)h+='<div class="card hero"><span class="pill ok" style="align-self:flex-start">Heute erledigt</span><div class="h">'+keyName(S.wtype||"arme")+'</div></div>';
-    else if(p&&tt.length)h+='<div class="card hero"><div class="between" style="justify-content:flex-start">'+dots(tt)+'<span class="eyebrow">Heute geplant</span></div><div class="h">'+keyName(tt.join("+"))+'</div><button class="cta" data-act="prep">Training vorbereiten</button></div>';
+    else if(p&&tt.length)h+='<div class="card hero"><div class="between" style="justify-content:flex-start">'+dots(tt)+'<span class="eyebrow">Heute geplant</span></div><div class="h">'+keyName(tt.join("+"))+'</div><button class="cta" data-act="prep">'+startLab()+'</button></div>';
     else h+='<div class="card"><span class="eyebrow">'+(p?"Heute frei":"Kein aktiver Plan")+'</span><button class="cta line" data-act="extra">Freies Training</button>'+(p?'':'<button class="linkbtn" data-tab="plan">Plan anlegen</button>')+'</div>';}
   if(S.profiles[S.profile]&&p&&!S.w&&!(S.prep&&S.prepDay===dkey(new Date()))&&(S.done||tt.length))h+='<button class="linkbtn" data-act="extra" style="align-self:flex-start">+ Extra-Training</button>';
   h+=heuteTail();
@@ -1097,6 +1097,9 @@ function scrPrep(){
   if(S.deload.on)h+='<div class="card" style="border-color:#6b4a0c"><span class="pill warn" style="align-self:flex-start">Deload</span><span class="sub">Vorgabe aus deinen letzten drei Wochen. Zwei bis drei Wiederholungen in Reserve lassen.</span>'+chips("data-dlmode",[["w","Gewicht −20 %"],["r","Wiederholungen −40 %"]],S.deload.mode)+'</div>';
   return h+'<button class="cta" data-act="start">Training starten</button><button class="cta line" data-act="home">Für später speichern</button>';
 }
+function beginWorkout(){var wc=wuP();startWorkout();if(wc.on){var WT=wc.min*60;S.wu={left:WT,total:WT,idx:0,end:Date.now()+WT*1000,items:wc.items.slice()};}}
+function goStart(){S.reord=false;S.toast=null;S.sheet=null;if(S.set.prepfirst)S.screen="prep";else beginWorkout();}
+function startLab(){return S.set.prepfirst?"Training vorbereiten":"Training starten";}
 function startWorkout(){
   dropDraft();S.pask=null;S.w=[];S.prep.forEach(function(q){if(!q.on)return;S.w.push(wFromQ(q));});S.wtype=curType();S.wday=(!S.extra&&isT(active()))?S.wtype:null;S.cur=null;S.reord=false;
   S.started=Date.now();S.open=0;S.rest=null;S.wu=null;S.pause=null;S.prs=[];S.wx=!!S.extra;S.screen="workout";
@@ -1272,7 +1275,7 @@ function scrLib(){
   return h+'</div>';
 }
 function scrSet(){
-  return '<button class="back" data-act="back">‹ Zurück</button><div class="h">Einstellungen</div><span class="eyebrow">Startseite</span><div class="field"><span>Aufbau</span>'+chips("data-homev",[["neu","Neu"],["klassisch","Klassisch"]],S.set.home==="klassisch"?"klassisch":"neu")+'</div><span class="eyebrow">Training</span><div class="list card" style="gap:0;padding:2px 14px">'+sw("summary","Zusammenfassung nach dem Training")+sw("summap","Muskelkarte in der Zusammenfassung")+sw("vol","Gesamtgewichte anzeigen")+sw("ger","Geräte bei Übungen","Fortschritt je Gerät")+'</div>'+
+  return '<button class="back" data-act="back">‹ Zurück</button><div class="h">Einstellungen</div><span class="eyebrow">Startseite</span><div class="field"><span>Aufbau</span>'+chips("data-homev",[["neu","Neu"],["klassisch","Klassisch"]],S.set.home==="klassisch"?"klassisch":"neu")+'</div><span class="eyebrow">Training</span><div class="list card" style="gap:0;padding:2px 14px">'+sw("summary","Zusammenfassung nach dem Training")+sw("summap","Muskelkarte in der Zusammenfassung")+sw("vol","Gesamtgewichte anzeigen")+sw("prepfirst","Vorbereitung vor dem Start","Übungen und Sätze vorher anpassen")+sw("ger","Geräte bei Übungen","Fortschritt je Gerät")+'</div>'+
    '<div class="field"><span>Aufwärmen anzeigen als</span>'+chips("data-wum",[["figur","Strichfigur"],["text","Nur Text"]],S.set.wumode)+'</div>'+
    '<span class="eyebrow">Körper</span><div class="field"><span>Figur im Wochenrückblick</span>'+chips("data-body",[["w","Frau"],["m","Mann"]],S.set.body==="w"?"w":"m")+'</div><div class="field"><span>Wiegen</span>'+chips("data-weighmode",[["tag","Täglich"],["woche","Wöchentlich"],["bedarf","Bei Bedarf"],["aus","Aus"]],S.set.weigh)+'</div><div class="list card" style="gap:0;padding:2px 14px">'+sw("showW","Körpergewicht in Fortschritt zeigen")+'</div>'+
    '<span class="eyebrow">Farbe</span><div class="field"><span>Darstellung</span>'+chips("data-thm",[["dunkel","Dunkel"],["hell","Hell"],["auto","Wie iPhone"]],S.set.theme||"dunkel")+'</div><div class="card"><div class="between"><b>Akzentfarbe</b><button class="linkbtn" data-act="huereset">Standard</button></div><input type="range" class="hue" min="0" max="360" step="1" value="'+(S.set.hue==null?165:S.set.hue)+'" data-in="hue" aria-label="Akzentfarbe"></div>';
@@ -1389,7 +1392,7 @@ function sheet(){
 
 /* ---------- Render und Takt ---------- */
 function lf(o){return Math.ceil((o.end-now())/1000);}
-var BUILD="2 · 30.11. 19:23";
+var BUILD="2 · 02.12. 16:56";
 function ptIOS(){return ((navigator.userAgent.match(/OS (\d+[_\d]*)/)||[])[1]||"").replace(/_/g,".");}
 function ptDiag(e,where){try{localStorage.setItem("protrack_diag",JSON.stringify({m:String(e&&e.message||e),st:String(e&&e.stack||"").split("\n").slice(0,6).join(" | "),w:where||"",s:S.screen+"/"+(S.sub||"")+(S.sheet?"/"+S.sheet.t:""),b:BUILD,ua:navigator.userAgent,at:new Date().toISOString()}));}catch(x){}}
 function ptDiagGet(){try{return JSON.parse(localStorage.getItem("protrack_diag")||"null");}catch(e){return null;}}
@@ -1452,7 +1455,7 @@ function act(el){
   else if(a==="gturn"){var gx3=gerOf(S.sheet&&S.sheet.id),gn3=gx3?[0,1,2,3].filter(function(k){return gx3.ph&&gx3.ph[k]}).length:1,sg3=360/Math.max(1,gn3),to3=Math.round(GA/sg3)*sg3+(+d.d)*sg3;setTimeout(function(){GA=to3;gSpinPaint();},30);}
   else if(a==="gexp"){gExport();}
   else if(a==="gexpgo"){if(GEXP)gShare(GEXP.name,GEXP.txt);}
-  else if(d.tday){var same=S.prep&&S.prepDay===dkey(new Date())&&!S.extra&&S.dayId===d.tday;if(!same){stashPrep();S.extra=false;S.dayId=d.tday;S.tt=null;S.sp=!!S.set.sp;if(!restorePrep())initPrep();}S.prepDay=dkey(new Date());S.reord=false;S.sheet=null;S.screen="prep";S.toast=null;}
+  else if(d.tday){var same=S.prep&&S.prepDay===dkey(new Date())&&!S.extra&&S.dayId===d.tday;if(!same){stashPrep();S.extra=false;S.dayId=d.tday;S.tt=null;S.sp=!!S.set.sp;if(!restorePrep())initPrep();}S.prepDay=dkey(new Date());goStart();}
   else if(a==="daypick"){S.sheet={t:"daypick"};}
   else if(a==="pmenu"){S.sheet={t:"pmenu"};}
   else if(a==="tdo"){S.sheet={t:"tday",k:d.k,ix:d.ix==null?null:+d.ix};}
@@ -1466,7 +1469,7 @@ function act(el){
   else if(a==="tdprep"){var pt=active(),tk=dkey(new Date());S.sheet=null;if(pt&&!S.w){
     if(isT(pt)){if(!(S.prep&&S.prepDay===tk&&!S.extra&&S.dayId===d.k)){stashPrep();S.extra=false;S.dayId=d.k;S.tt=null;S.sp=!!S.set.sp;if(!restorePrep())initPrep();}}
     else if(!(S.prep&&S.prepDay===tk&&!S.extra&&curType()===d.k)){stashPrep();S.extra=false;S.tt=d.k;S.sp=!!S.set.sp;if(!restorePrep())initPrep();}
-    S.prepDay=tk;S.reord=false;S.screen="prep";S.toast=null;}}
+    S.prepDay=tk;goStart();}}
   else if(a==="rreset"){var rp=active();if(rp&&cf==="rreset"){var pg=prof().prog[rp.id]||(prof().prog[rp.id]={start:pstart(rp),adh:100});pg.reset=new Date().toISOString();}else S.confirm="rreset";}
   else if(d.cmode){e.cmode=d.cmode;}
   else if(a==="demo"){S.emo=S.emo===d.id?null:d.id;}
@@ -1531,13 +1534,13 @@ function act(el){
   else if(a==="addset"){var ls=S.w[i].sets[S.w[i].sets.length-1]||{w:0,r:10};S.w[i].sets.push({w:ls.w,r:ls.r,done:false});}
   else if(a==="delset"){var ss=S.w[i].sets;if(ss.length>1){var li=-1;for(var q=ss.length-1;q>=0;q--)if(!ss[q].done){li=q;break;}ss.splice(li<0?ss.length-1:li,1);}}
   else if(a==="wexdel"){var wx=S.w[i],hasD=wx&&(wx.kind?wx.done:wx.sets.some(function(z){return z.done}));if(wx&&(!hasD||cf==="wx"+i)){S.w.splice(i,1);var fx2=function(v){return v==null||v<0?v:v===i?-1:v>i?v-1:v};S.open=fx2(S.open);S.cur=S.cur===i?null:fx2(S.cur);S.prs=S.prs.filter(function(z){return z!==wx.n});if(S.w.length<2)S.reord=false;}else if(wx)S.confirm="wx"+i;}
-  else if(a==="prep"||a==="extra"){var wantX=a==="extra",tdk=dkey(new Date());if(!(S.prep&&S.prepDay===tdk&&!!S.extra===wantX)){stashPrep();S.extra=wantX;S.tt=wantX?tkeys()[0]:null;S.sp=!!S.set.sp;if(!restorePrep())initPrep();S.prepDay=tdk;}S.reord=false;S.screen="prep";S.toast=null;S.sheet=null;}
+  else if(a==="prep"||a==="extra"){var wantX=a==="extra",tdk=dkey(new Date());if(!(S.prep&&S.prepDay===tdk&&!!S.extra===wantX)){stashPrep();S.extra=wantX;S.tt=wantX?tkeys()[0]:null;S.sp=!!S.set.sp;if(!restorePrep())initPrep();S.prepDay=tdk;}if(wantX){S.reord=false;S.screen="prep";S.toast=null;S.sheet=null;}else goStart();}
   else if(a==="prepdrop"){if(cf==="prepdrop"){dropDraft();S.prep=null;S.extra=false;S.tt=null;}else S.confirm="prepdrop";}
   else if(a==="home"){S.screen="heute";}
   else if(a==="ptoggle"){S.prep[i].on=!S.prep[i].on;}
   else if(a==="psets"){S.prep[i].sets=Math.max(1,Math.min(8,S.prep[i].sets+ +d.d));}
   else if(a==="dltoggle"){S.deload.on=!S.deload.on;initPrep();}
-  else if(a==="start"){var wc2=wuP();startWorkout();if(wc2.on){var WT=wc2.min*60;S.wu={left:WT,total:WT,idx:0,end:Date.now()+WT*1000,items:wc2.items.slice()};}}
+  else if(a==="start"){beginWorkout();}
   else if(a==="wumode"){S.set.wumode=S.set.wumode==="figur"?"text":"figur";}
   else if(a==="wuskip"){S.wu=null;S.started=Date.now();}
   else if(a==="openex"){S.open=S.open===i?-1:i;if(S.open===i)S.cur=i;}
